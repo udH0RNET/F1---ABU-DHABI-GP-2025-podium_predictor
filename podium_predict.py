@@ -19,8 +19,7 @@ fastf1.Cache.enable_cache("f1_cache")
 # -------------------------
 # 1) LOAD A SINGLE RACE: Qatar GP (2025)
 # -------------------------
-# NOTE: you used round 24 earlier — keep that if it corresponds to Qatar in your fastf1 dataset.
-# If not, replace the round number with the correct Qatar round (e.g. 24).
+
 session_2025 = fastf1.get_session(2025, 24, "R")
 session_2025.load()
 
@@ -79,14 +78,13 @@ qualifying_2025 = pd.DataFrame({
 # map clean air pace into qualifying df
 qualifying_2025["CleanAirRacePace (s)"] = qualifying_2025["Driver"].map(clean_air_race_pace)
 
-# Add a default WetPerformanceFactor so the code does not crash if heavy rain branch triggers
-# (You may tune this per-driver or per-team later)
+# WetPerformanceFactor so the code does not crash if heavy rain branch triggers
 qualifying_2025["WetPerformanceFactor"] = 1.05  # multiply quali time by this if heavy wet conditions
 
 # -------------------------
 # 4) WEATHER (OpenWeatherMap) — optional, requires API_KEY
 # -------------------------
-API_KEY = ""  # <-- set your OpenWeatherMap API key here if you want weather-based adjustments
+API_KEY = ""  # <-- your OpenWeatherMap API key for weather-based adjustments
 lat, lon = 24.4672, 54.6031   # Abu Dhabi coordinates
 weather_url = f"http://api.openweathermap.org/data/2.5/forecast?lat={lat}&lon={lon}&appid={API_KEY}&units=metric"
 
@@ -105,10 +103,8 @@ try:
                 rain_probability = forecast_data.get("pop", 0.0)
                 temperature = forecast_data.get("main", {}).get("temp", 20.0)
 except Exception:
-    # network errors or missing API key — fall back to defaults above
     pass
 
-# apply simple wet adjustment only if strong rain probability
 if rain_probability >= 0.75:
     qualifying_2025["QualifyingTime"] = qualifying_2025["QualifyingTime (s)"] * qualifying_2025["WetPerformanceFactor"]
 else:
