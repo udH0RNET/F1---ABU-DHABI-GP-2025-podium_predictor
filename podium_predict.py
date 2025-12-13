@@ -17,32 +17,32 @@ fastf1.Cache.enable_cache("f1_cache")
 fastf1.Cache.enable_cache("f1_cache")
 
 # -------------------------
-# 1) LOAD A SINGLE RACE: Qatar GP (2024)
+# 1) LOAD A SINGLE RACE: Qatar GP (2025)
 # -------------------------
 # NOTE: you used round 24 earlier — keep that if it corresponds to Qatar in your fastf1 dataset.
 # If not, replace the round number with the correct Qatar round (e.g. 24).
-session_2024 = fastf1.get_session(2024, 24, "R")
-session_2024.load()
+session_2025 = fastf1.get_session(2025, 24, "R")
+session_2025.load()
 
 # select columns and drop NaNs
-laps_2024 = session_2024.laps[["Driver", "LapTime", "Sector1Time", "Sector2Time", "Sector3Time"]].copy()
-laps_2024.dropna(inplace=True)
+laps_2025 = session_2025.laps[["Driver", "LapTime", "Sector1Time", "Sector2Time", "Sector3Time"]].copy()
+laps_2025.dropna(inplace=True)
 
 # convert times to seconds (create new columns)
 for col in ["LapTime", "Sector1Time", "Sector2Time", "Sector3Time"]:
-    laps_2024[f"{col} (s)"] = laps_2024[col].dt.total_seconds()
+    laps_2025[f"{col} (s)"] = laps_2025[col].dt.total_seconds()
 
 # aggregate sector times by driver (means across all laps in that one race)
-sector_times_2024 = laps_2024.groupby("Driver").agg({
+sector_times_2025 = laps_2025.groupby("Driver").agg({
     "Sector1Time (s)": "mean",
     "Sector2Time (s)": "mean",
     "Sector3Time (s)": "mean"
 }).reset_index()
 
-sector_times_2024["TotalSectorTime (s)"] = (
-    sector_times_2024["Sector1Time (s)"] +
-    sector_times_2024["Sector2Time (s)"] +
-    sector_times_2024["Sector3Time (s)"]
+sector_times_2025["TotalSectorTime (s)"] = (
+    sector_times_2025["Sector1Time (s)"] +
+    sector_times_2025["Sector2Time (s)"] +
+    sector_times_2025["Sector3Time (s)"]
 )
 
 # -------------------------
@@ -137,12 +137,12 @@ qualifying_2025["TeamPerformanceScore"] = qualifying_2025["Team"].map(team_perfo
 # -------------------------
 # 6) MERGE: qualifying (Abu Dhabi) with Qatar sector times (TRAIN ON QATAR ONLY)
 # -------------------------
-# Merge by driver code — sector_times_2024 'Driver' uses fastf1 Driver objects as index; ensure same code mapping
-# sector_times_2024 Driver values are Driver objects; convert to abbreviation string for merging
-sector_times_2024["Driver"] = sector_times_2024["Driver"].apply(lambda d: d.abbreviation if hasattr(d, "abbreviation") else str(d))
+# Merge by driver code — sector_times_2025 'Driver' uses fastf1 Driver objects as index; ensure same code mapping
+# sector_times_2025 Driver values are Driver objects; convert to abbreviation string for merging
+sector_times_2025["Driver"] = sector_times_2025["Driver"].apply(lambda d: d.abbreviation if hasattr(d, "abbreviation") else str(d))
 
 merged_data = qualifying_2025.merge(
-    sector_times_2024[["Driver", "TotalSectorTime (s)"]],
+    sector_times_2025[["Driver", "TotalSectorTime (s)"]],
     on="Driver",
     how="left"
 )
@@ -152,7 +152,7 @@ merged_data["Temperature"] = temperature
 merged_data["QualifyingTime"] = merged_data["QualifyingTime"]
 
 # keep only drivers that are present in Qatar race laps (training set drivers)
-valid_drivers = merged_data["Driver"].isin(laps_2024["Driver"].apply(lambda d: d.abbreviation if hasattr(d, "abbreviation") else str(d)).unique())
+valid_drivers = merged_data["Driver"].isin(laps_2025["Driver"].apply(lambda d: d.abbreviation if hasattr(d, "abbreviation") else str(d)).unique())
 merged_data = merged_data[valid_drivers].copy()
 
 # -------------------------
@@ -165,7 +165,7 @@ X = merged_data[[
 ]]
 
 # target: average lap time (s) from the Qatar race (single-race training)
-y = laps_2024.groupby(laps_2024["Driver"].apply(lambda d: d.abbreviation if hasattr(d, "abbreviation") else str(d)))["LapTime (s)"].mean()
+y = laps_2025.groupby(laps_2025["Driver"].apply(lambda d: d.abbreviation if hasattr(d, "abbreviation") else str(d)))["LapTime (s)"].mean()
 y = y.reindex(merged_data["Driver"]).reset_index(drop=True)
 
 # If any NaNs remain in X (e.g., missing TotalSectorTime), impute
@@ -221,6 +221,6 @@ features = ["QualifyingTime", "RainProbability", "Temperature", "TeamPerformance
 plt.figure(figsize=(8,5))
 plt.barh(features, feature_importance, color='skyblue')
 plt.xlabel("Importance")
-plt.title("Feature Importance in Race Time Prediction (trained on Qatar GP 2024)")
+plt.title("Feature Importance in Race Time Prediction (trained on Qatar GP 2025)")
 plt.tight_layout()
 plt.show()
